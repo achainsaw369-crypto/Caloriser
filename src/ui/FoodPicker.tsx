@@ -23,7 +23,8 @@ type Status = 'idle' | 'loading' | 'done' | 'error';
 export function FoodPicker({ title, onPick, onClose, excludeId }: Props) {
   const data = useAppData();
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<Tab>(() => (data.entries.length ? 'recent' : 'base'));
+  const { onlyMyFoods } = data.settings;
+  const [tab, setTab] = useState<Tab>(() => (onlyMyFoods ? 'mine' : data.entries.length ? 'recent' : 'base'));
   const [remote, setRemote] = useState<Food[]>([]);
   const [status, setStatus] = useState<Status>('idle');
   const [creating, setCreating] = useState(false);
@@ -31,7 +32,7 @@ export function FoodPicker({ title, onPick, onClose, excludeId }: Props) {
   const term = query.trim();
 
   useEffect(() => {
-    if (term.length < 2) {
+    if (onlyMyFoods || term.length < 2) {
       setRemote([]);
       setStatus('idle');
       return;
@@ -53,14 +54,18 @@ export function FoodPicker({ title, onPick, onClose, excludeId }: Props) {
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [term]);
+  }, [term, onlyMyFoods]);
 
   const mine = useMemo(
     () => [...data.recipes.map(recipeToFood), ...data.customFoods].filter((f) => f.id !== excludeId),
     [data.recipes, data.customFoods, excludeId],
   );
-  const recent = useMemo(() => recentFoods(data.entries).filter((f) => f.id !== excludeId), [data.entries, excludeId]);
-  const local = useMemo(() => (term ? searchLocal([...mine, ...BUILTIN_FOODS], term) : []), [term, mine]);
+  const recent = useMemo(() => {
+    const own = (f: Food) => f.source === 'custom' || f.source === 'recipe';
+    const entries = onlyMyFoods ? data.entries.filter((e) => own(e.food)) : data.entries;
+    return recentFoods(entries).filter((f) => f.id !== excludeId);
+  }, [data.entries, excludeId, onlyMyFoods]);
+  const local = useMemo(() => (term ? searchLocal(onlyMyFoods ? mine : [...mine, ...BUILTIN_FOODS], term) : []), [term, mine, onlyMyFoods]);
 
   const list = (foods: Food[], empty: string) =>
     foods.length ? (
@@ -83,7 +88,7 @@ export function FoodPicker({ title, onPick, onClose, excludeId }: Props) {
           onChange={(e) => setQuery(e.target.value)}
           // На «Найти» прячем клавиатуру, чтобы открыть весь список
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          placeholder="Поиск продукта или штрихкод"
+          placeholder={onlyMyFoods ? 'Поиск в моих продуктах' : 'Поиск продукта или штрихкод'}
           autoFocus
         />
       </div>
@@ -95,9 +100,11 @@ export function FoodPicker({ title, onPick, onClose, excludeId }: Props) {
           <button className={tab === 'mine' ? 'active' : ''} onClick={() => setTab('mine')}>
             Мои
           </button>
-          <button className={tab === 'base' ? 'active' : ''} onClick={() => setTab('base')}>
-            Справочник
-          </button>
+          {!onlyMyFoods && (
+            <button className={tab === 'base' ? 'active' : ''} onClick={() => setTab('base')}>
+              Справочник
+            </button>
+          )}
         </div>
       )}
     </>
@@ -105,7 +112,15 @@ export function FoodPicker({ title, onPick, onClose, excludeId }: Props) {
 
   return (
     <Sheet title={title} onClose={onClose} toolbar={toolbar} full>
-      {term ? (
+      {term && onlyMyFoods ? (
+        <>
+          {list(local, 'Среди ваших продуктов и блюд ничего не найдено.')}
+          <button className="btn btn-ghost full" onClick={() => setCreating(true)}>
+            + Создать свой продукт
+          </button>
+          <p className="muted small center">Включён режим «Только мои продукты». Отключить его можно в настройках.</p>
+        </>
+      ) : term ? (
         <>
           {local.length > 0 && (
             <>

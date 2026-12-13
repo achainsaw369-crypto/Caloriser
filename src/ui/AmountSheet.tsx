@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import type { Food, MealType } from '../core/types';
-import { MEALS } from '../core/types';
+import type { Food, Meal } from '../core/types';
 import { forGrams, fmtG, fmtKcal, parseNum } from '../core/nutrition';
 import { Sheet } from './Sheet';
 import { sourceLabel } from './FoodRow';
@@ -11,8 +10,10 @@ interface Props {
   confirmLabel: string;
   initialGrams?: number;
   /** Если задан — показывается выбор приёма пищи */
-  meal?: MealType;
-  onConfirm: (grams: number, meal?: MealType) => void;
+  meal?: string;
+  /** Из чего выбирать, если задан meal */
+  meals?: Meal[];
+  onConfirm: (grams: number, meal?: string) => void;
   onDelete?: () => void;
   onClose: () => void;
 }
@@ -23,7 +24,7 @@ function trim(n: number) {
   return String(Math.round(n * 100) / 100);
 }
 
-export function AmountSheet({ food, title, confirmLabel, initialGrams, meal, onConfirm, onDelete, onClose }: Props) {
+export function AmountSheet({ food, title, confirmLabel, initialGrams, meal, meals, onConfirm, onDelete, onClose }: Props) {
   const serving = food.servingGrams && food.servingGrams > 0 ? food.servingGrams : undefined;
 
   const [unit, setUnit] = useState<Unit>(() =>
@@ -34,7 +35,7 @@ export function AmountSheet({ food, title, confirmLabel, initialGrams, meal, onC
     if (food.source === 'recipe' && serving) return '1';
     return String(serving ? Math.round(serving) : 100);
   });
-  const [selMeal, setSelMeal] = useState<MealType | undefined>(meal);
+  const [selMeal, setSelMeal] = useState(meal);
 
   const value = parseNum(amount);
   const grams = unit === 'g' ? value : value * (serving ?? 0);
@@ -106,12 +107,12 @@ export function AmountSheet({ food, title, confirmLabel, initialGrams, meal, onC
         ))}
       </div>
 
-      {selMeal && (
+      {selMeal && meals && (
         <div className="field">
           <label>Приём пищи</label>
-          <div className="segmented full">
-            {MEALS.map((m) => (
-              <button key={m.id} className={selMeal === m.id ? 'active' : ''} onClick={() => setSelMeal(m.id)}>
+          <div className="chips">
+            {meals.map((m) => (
+              <button key={m.id} className={selMeal === m.id ? 'chip active' : 'chip'} onClick={() => setSelMeal(m.id)}>
                 {m.title}
               </button>
             ))}

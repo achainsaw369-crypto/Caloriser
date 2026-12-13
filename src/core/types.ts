@@ -1,14 +1,16 @@
 // Платформенно-независимые модели данных. Этот слой без React/DOM —
 // его можно переиспользовать в нативном приложении (React Native / Expo).
 
-export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export interface Meal {
+  id: string;
+  title: string;
+}
 
-export const MEALS: { id: MealType; title: string }[] = [
-  { id: 'breakfast', title: 'Завтрак' },
-  { id: 'lunch', title: 'Обед' },
-  { id: 'dinner', title: 'Ужин' },
-  { id: 'snack', title: 'Перекус' },
-];
+/** Набор приёмов пищи, действующий с даты from (пустая строка — «с самого начала») */
+export interface MealPlan {
+  from: string;
+  meals: Meal[];
+}
 
 /** Пищевая ценность. Для продуктов — на 100 г. */
 export interface Nutrients {
@@ -56,7 +58,8 @@ export interface DiaryEntry {
   id: string;
   /** Локальная дата YYYY-MM-DD */
   date: string;
-  meal: MealType;
+  /** id приёма пищи */
+  meal: string;
   /** Снимок продукта — правка рецепта не меняет прошлые записи */
   food: Food;
   grams: number;
@@ -65,6 +68,10 @@ export interface DiaryEntry {
 
 export interface Settings {
   goals: Nutrients;
+  /** История настройки приёмов пищи, по возрастанию даты */
+  mealPlans: MealPlan[];
+  /** Искать только среди своих продуктов и блюд, без справочника и интернета */
+  onlyMyFoods: boolean;
 }
 
 export interface AppData {

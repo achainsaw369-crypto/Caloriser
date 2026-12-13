@@ -1,4 +1,5 @@
-import type { AppData, DiaryEntry, Food, MealType, Nutrients, Recipe } from './types';
+import type { AppData, DiaryEntry, Food, Meal, Nutrients, Recipe } from './types';
+import { changeMeals, defaultPlans, normalizePlans } from './meals';
 
 /**
  * Адаптер хранилища. Асинхронный, чтобы в нативной версии подключить
@@ -12,7 +13,13 @@ export interface StorageAdapter {
 export const DEFAULT_GOALS: Nutrients = { kcal: 2000, protein: 100, fat: 67, carbs: 250 };
 
 export function emptyData(): AppData {
-  return { version: 1, entries: [], customFoods: [], recipes: [], settings: { goals: { ...DEFAULT_GOALS } } };
+  return {
+    version: 1,
+    entries: [],
+    customFoods: [],
+    recipes: [],
+    settings: { goals: { ...DEFAULT_GOALS }, mealPlans: defaultPlans(), onlyMyFoods: false },
+  };
 }
 
 /** Приводит произвольные данные (из хранилища или импорта) к актуальному формату */
@@ -23,7 +30,11 @@ export function normalizeData(raw: unknown): AppData {
     entries: Array.isArray(d.entries) ? d.entries : [],
     customFoods: Array.isArray(d.customFoods) ? d.customFoods : [],
     recipes: Array.isArray(d.recipes) ? d.recipes : [],
-    settings: { goals: { ...DEFAULT_GOALS, ...(d.settings?.goals ?? {}) } },
+    settings: {
+      goals: { ...DEFAULT_GOALS, ...(d.settings?.goals ?? {}) },
+      mealPlans: normalizePlans(d.settings?.mealPlans),
+      onlyMyFoods: d.settings?.onlyMyFoods === true,
+    },
   };
 }
 
@@ -69,7 +80,7 @@ export class AppStore {
 
   // --- Дневник ---
 
-  addEntry(date: string, meal: MealType, food: Food, grams: number): DiaryEntry {
+  addEntry(date: string, meal: string, food: Food, grams: number): DiaryEntry {
     const entry: DiaryEntry = { id: uid(), date, meal, food, grams, createdAt: Date.now() };
     this.update((d) => ({ ...d, entries: [...d.entries, entry] }));
     return entry;
@@ -119,6 +130,18 @@ export class AppStore {
 
   setGoals(goals: Nutrients) {
     this.update((d) => ({ ...d, settings: { ...d.settings, goals } }));
+  }
+
+  /** Новый список приёмов пищи действует с даты date, прошлые дни не меняются */
+  setMeals(date: string, meals: Meal[]) {
+    this.update((d) => ({
+      ...d,
+      settings: { ...d.settings, mealPlans: changeMeals(d.settings.mealPlans, date, meals) },
+    }));
+  }
+
+  setOnlyMyFoods(onlyMyFoods: boolean) {
+    this.update((d) => ({ ...d, settings: { ...d.settings, onlyMyFoods } }));
   }
 
   replaceAll(data: AppData) {

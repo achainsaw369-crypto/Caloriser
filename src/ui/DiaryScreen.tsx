@@ -1,54 +1,62 @@
 import { useMemo, useRef, useState } from 'react';
-import type { DiaryEntry, Food, MealType, Nutrients } from '../core/types';
-import { MEALS } from '../core/types';
-import { entriesTotal, fmtG, fmtKcal, forGrams } from '../core/nutrition';
+import type { DiaryEntry, Food, Meal, Nutrients } from '../core/types';
+import { dayMeals } from '../core/meals';
+import { entriesTotal, fmtG, fmtKcal } from '../core/nutrition';
 import { addDays, formatDateTitle, today } from '../core/dates';
 import { store, useAppData } from '../state';
 import { FoodPicker } from './FoodPicker';
 import { AmountSheet } from './AmountSheet';
+import { MealCard } from './MealCard';
 
 type Flow =
   | null
-  | { kind: 'add'; meal: MealType; food?: Food }
+  | { kind: 'add'; meal: Meal; food?: Food }
   | { kind: 'edit'; entry: DiaryEntry };
 
-interface Props {
+interface DateProps {
   date: string;
   setDate: (d: string) => void;
 }
 
-export function DiaryScreen({ date, setDate }: Props) {
+interface Props extends DateProps {
+  /** id развёрнутых приёмов пищи */
+  expanded: string[];
+  setExpanded: (ids: string[]) => void;
+}
+
+export function DiaryScreen({ date, setDate, expanded, setExpanded }: Props) {
   const data = useAppData();
   const [flow, setFlow] = useState<Flow>(null);
 
-  const dayEntries = useMemo(() => data.entries.filter((e) => e.date === date), [data.entries, date]);
-  const byMeal = useMemo(() => {
-    const m: Record<MealType, DiaryEntry[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
-    for (const e of [...dayEntries].sort((a, b) => a.createdAt - b.createdAt)) m[e.meal].push(e);
-    return m;
-  }, [dayEntries]);
+  const dayEntries = useMemo(
+    () => data.entries.filter((e) => e.date === date).sort((a, b) => a.createdAt - b.createdAt),
+    [data.entries, date],
+  );
+  const meals = dayMeals(data.settings.mealPlans, date, dayEntries);
   const total = entriesTotal(dayEntries);
-
-  const mealTitle = (id: MealType) => MEALS.find((m) => m.id === id)!.title;
 
   return (
     <>
       <DateNav date={date} setDate={setDate} />
       <DaySummary total={total} goals={data.settings.goals} />
 
-      {MEALS.map((m) => (
+      {meals.map(({ meal, removed }) => (
         <MealCard
-          key={m.id}
-          title={m.title}
-          entries={byMeal[m.id]}
-          onAdd={() => setFlow({ kind: 'add', meal: m.id })}
+          key={meal.id}
+          title={meal.title}
+          entries={dayEntries.filter((e) => e.meal === meal.id)}
+          expanded={expanded.includes(meal.id)}
+          onToggle={() =>
+            setExpanded(expanded.includes(meal.id) ? expanded.filter((id) => id !== meal.id) : [...expanded, meal.id])
+          }
+          onAdd={removed ? undefined : () => setFlow({ kind: 'add', meal })}
           onEdit={(entry) => setFlow({ kind: 'edit', entry })}
         />
       ))}
 
       {flow?.kind === 'add' && (
         <FoodPicker
-          title={`${mealTitle(flow.meal)} — добавить`}
+          title={`${flow.meal.title} — добавить`}
           onClose={() => setFlow(null)}
           onPick={(food) => setFlow({ ...flow, food })}
         />
@@ -56,11 +64,11 @@ export function DiaryScreen({ date, setDate }: Props) {
       {flow?.kind === 'add' && flow.food && (
         <AmountSheet
           food={flow.food}
-          title={mealTitle(flow.meal)}
+          title={flow.meal.title}
           confirmLabel="Добавить"
           onClose={() => setFlow({ kind: 'add', meal: flow.meal })}
           onConfirm={(grams) => {
-            store.addEntry(date, flow.meal, flow.food!, grams);
+            store.addEntry(date, flow.meal.id, flow.food!, grams);
             setFlow(null);
           }}
         />
@@ -72,6 +80,7 @@ export function DiaryScreen({ date, setDate }: Props) {
           confirmLabel="Сохранить"
           initialGrams={flow.entry.grams}
           meal={flow.entry.meal}
+          meals={meals.map((m) => m.meal)}
           onClose={() => setFlow(null)}
           onConfirm={(grams, meal) => {
             store.updateEntry(flow.entry.id, { grams, meal });
@@ -87,7 +96,7 @@ export function DiaryScreen({ date, setDate }: Props) {
   );
 }
 
-function DateNav({ date, setDate }: Props) {
+function DateNav({ date, setDate }: DateProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { title, subtitle } = formatDateTitle(date);
   const isToday = date === today();
@@ -200,57 +209,5 @@ function MacroBar({ label, cls, value, goal }: { label: string; cls: string; val
         <div className={`bar-fill bg-${cls}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
-  );
-}
-
-function MealCard({
-  title,
-  entries,
-  onAdd,
-  onEdit,
-}: {
-  title: string;
-  entries: DiaryEntry[];
-  onAdd: () => void;
-  onEdit: (e: DiaryEntry) => void;
-}) {
-  const t = entriesTotal(entries);
-  return (
-    <section className="card meal">
-      <header className="meal-head">
-        <div>
-          <h3>{title}</h3>
-          {entries.length > 0 && (
-            <div className="muted small">
-              Б {fmtG(t.protein)} · Ж {fmtG(t.fat)} · У {fmtG(t.carbs)}
-            </div>
-          )}
-        </div>
-        <div className="meal-head-right">
-          {entries.length > 0 && <b>{fmtKcal(t.kcal)} ккал</b>}
-          <button className="add-btn" onClick={onAdd} aria-label={`Добавить в ${title.toLowerCase()}`}>
-            +
-          </button>
-        </div>
-      </header>
-      {entries.length > 0 && (
-        <ul className="entries">
-          {entries.map((e) => {
-            const n = forGrams(e.food, e.grams);
-            return (
-              <li key={e.id}>
-                <button className="entry" onClick={() => onEdit(e)}>
-                  <span className="entry-name">
-                    {e.food.name}
-                    <span className="muted small"> · {fmtG(e.grams)} г</span>
-                  </span>
-                  <span className="entry-kcal">{fmtKcal(n.kcal)}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
   );
 }

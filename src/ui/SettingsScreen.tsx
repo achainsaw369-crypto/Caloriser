@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { normalizeData } from '../core/store';
 import { fmtKcal, kcalFromMacros, parseNum } from '../core/nutrition';
-import { today } from '../core/dates';
+import { exportData } from '../platform/webBackup';
 import { store, useAppData } from '../state';
+import { MealsSettings } from './MealsSettings';
+import { UpdateSettings } from './UpdateViews';
 
 export function SettingsScreen() {
   const data = useAppData();
@@ -23,16 +25,6 @@ export function SettingsScreen() {
     store.setGoals({ kcal: vals[0], protein: vals[1], fat: vals[2], carbs: vals[3] });
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
-  };
-
-  const exportData = () => {
-    const blob = new Blob([JSON.stringify(store.getSnapshot(), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `calories-backup-${today()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const importData = async (file: File) => {
@@ -78,11 +70,31 @@ export function SettingsScreen() {
         </button>
       </section>
 
+      <MealsSettings />
+
+      <section className="card">
+        <label className="switch-row">
+          <span>
+            <b>Отображать только мои продукты</b>
+            <span className="muted small">
+              Поиск идёт только по вашим продуктам и блюдам, без справочника и интернета.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            checked={data.settings.onlyMyFoods}
+            onChange={(e) => store.setOnlyMyFoods(e.target.checked)}
+          />
+        </label>
+      </section>
+
       <section className="card">
         <h3>Данные</h3>
         <p className="muted small">Данные хранятся только в этом браузере. Сделайте резервную копию, чтобы не потерять их.</p>
         <div className="row-gap">
-          <button className="btn btn-ghost grow" onClick={exportData}>
+          <button className="btn btn-ghost grow" onClick={() => void exportData()}>
             Экспорт
           </button>
           <button className="btn btn-ghost grow" onClick={() => fileRef.current?.click()}>
@@ -101,6 +113,8 @@ export function SettingsScreen() {
           />
         </div>
       </section>
+
+      <UpdateSettings />
 
       <p className="muted small center">
         Данные о продуктах:{' '}
