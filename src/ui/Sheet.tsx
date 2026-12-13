@@ -2,8 +2,14 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 // Стек открытых окон: Esc закрывает только верхнее
-const stack: number[] = [];
-let nextId = 1;
+const stack: (() => void)[] = [];
+
+/** Закрывает верхнее окно (кнопка «Назад» на Android). false — открытых окон нет */
+export function closeTopSheet(): boolean {
+  const close = stack[stack.length - 1];
+  close?.();
+  return !!close;
+}
 
 interface Props {
   title: string;
@@ -47,18 +53,16 @@ export function Sheet({ title, onClose, children, footer, toolbar, full }: Props
   useFitVisualViewport(overlayRef);
 
   useEffect(() => {
-    const id = nextId++;
-    stack.push(id);
-    document.body.style.overflow = 'hidden';
+    const close = () => closeRef.current();
+    stack.push(close);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && stack[stack.length - 1] === id) closeRef.current();
+      if (e.key === 'Escape' && stack[stack.length - 1] === close) close();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
-      const i = stack.indexOf(id);
+      const i = stack.indexOf(close);
       if (i >= 0) stack.splice(i, 1);
-      if (!stack.length) document.body.style.overflow = '';
     };
   }, []);
 

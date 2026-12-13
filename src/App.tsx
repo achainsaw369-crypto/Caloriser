@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { today } from './core/dates';
+import { listenBackButton } from './platform/native';
 import { useUpdate } from './platform/webUpdate';
+import { closeTopSheet } from './ui/Sheet';
 import { DiaryScreen } from './ui/DiaryScreen';
 import { MyFoodsScreen } from './ui/MyFoodsScreen';
 import { SettingsScreen } from './ui/SettingsScreen';
@@ -20,6 +22,18 @@ export default function App() {
   // Развёрнутые приёмы пищи (id); по умолчанию все свёрнуты
   const [expanded, setExpanded] = useState<string[]>([]);
   const update = useUpdate();
+
+  // Кнопка «Назад» на Android: закрыть окно → вернуться в дневник → свернуть приложение
+  useEffect(() => {
+    listenBackButton(() => {
+      if (closeTopSheet()) return true;
+      if (tabRef.current === 'diary') return false;
+      setTab('diary');
+      return true;
+    });
+  }, []);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
 
   if (update.info && update.mandatory) return <ForceUpdate info={update.info} />;
 

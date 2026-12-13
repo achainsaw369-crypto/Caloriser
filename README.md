@@ -44,6 +44,20 @@ git remote add origin https://github.com/<ваш-логин>/<имя-репоз�
 git push -u origin main
 ```
 
+## Android-приложение (APK)
+
+`.github/workflows/android.yml` при каждом изменении приложения сам собирает APK, подписывает его и выкладывает в Releases.
+Последняя версия: https://github.com/achainsaw369-crypto/Caloriser/releases/latest/download/kalorii.apk
+
+Один раз нужно добавить секреты подписи (**Settings → Secrets and variables → Actions → New repository secret**):
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD` — только если пароль ключа отличается от пароля хранилища
+
+Подойдут те же значения, что в «Журнале тренировок». Подробнее — в `android-app/README.md`.
+
 ## Выпуск новой версии
 
 Номер версии хранится в файле `version.json`:

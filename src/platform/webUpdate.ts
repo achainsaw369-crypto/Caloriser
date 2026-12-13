@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import current from '../../version.json';
 import { isMandatory, isNewer, parseVersionInfo, type VersionInfo } from '../core/version';
+import { apkUrl, REPO, WEB_URL } from './links';
+import { native } from './native';
 
 export const VERSION = current.version;
 
@@ -33,18 +35,47 @@ function setAvailable(info: VersionInfo | null) {
   listeners.forEach((l) => l());
 }
 
-export type CheckResult = 'latest' | 'available' | 'error';
+async function getJson(url: string): Promise<unknown> {
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+/** Версия последнего выложенного APK */
+async function latestApkVersion(): Promise<string> {
+  const r = (await getJson(`https://api.github.com/repos/${REPO}/releases/latest`)) as {
+    tag_name?: string;
+    assets?: { name: string }[];
+  };
+  if (!r.assets?.some((a) => a.name.endsWith('.apk'))) throw new Error('В релизе нет APK');
+  return (r.tag_name ?? '').replace(/^v/i, '');
+}
+
+/** building — версия объявлена, но APK для неё ещё собирается */
+export type CheckResult = 'latest' | 'available' | 'building' | 'error';
 
 export async function checkForUpdate(): Promise<CheckResult> {
   lastCheck = Date.now();
   try {
-    const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return 'error';
-    const info = parseVersionInfo(await res.json());
+    // В APK рядом лежит его собственный version.json, поэтому там смотрим на сайт
+    const info = parseVersionInfo(await getJson(`${native ? WEB_URL : './'}version.json?t=${Date.now()}`));
     if (!info) return 'error';
-    const newer = isNewer(info.version, VERSION);
-    setAvailable(newer ? info : null);
-    return newer ? 'available' : 'latest';
+    if (!isNewer(info.version, VERSION)) {
+      setAvailable(null);
+      return 'latest';
+    }
+    if (native) {
+      const apk = await latestApkVersion();
+      if (!isNewer(apk, VERSION)) {
+        setAvailable(null);
+        return 'building';
+      }
+      // Предлагаем то, что действительно можно скачать; обязательность isMandatory сверит с этой версией
+      setAvailable(apk === info.version ? info : { version: apk, minVersion: info.minVersion });
+      return 'available';
+    }
+    setAvailable(info);
+    return 'available';
   } catch {
     return 'error'; // нет связи — прежнее решение не меняем
   }
@@ -58,7 +89,12 @@ export function startUpdateChecks() {
   });
 }
 
-export async function applyUpdate() {
+export async function applyUpdate(info: VersionInfo) {
+  if (native) {
+    // Внешний адрес Capacitor открывает в браузере телефона, тот скачивает APK
+    location.href = apkUrl(info.version);
+    return;
+  }
   try {
     // Обновляем закэшированную страницу, чтобы и следующий запуск с иконки открыл новую версию
     await fetch(location.pathname, { cache: 'reload' });

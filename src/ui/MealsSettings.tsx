@@ -4,8 +4,29 @@ import { MAX_MEALS, mealsForDate, nextMeal } from '../core/meals';
 import { uid } from '../core/store';
 import { today } from '../core/dates';
 import { store, useAppData } from '../state';
+import { Sheet } from './Sheet';
 
+/** Строка «Мои приёмы пищи» в настройках: открывает форму со списком */
 export function MealsSettings() {
+  const [open, setOpen] = useState(false);
+  const meals = mealsForDate(useAppData().settings.mealPlans, today());
+  return (
+    <section className="card nav-card">
+      <button className="nav-row" onClick={() => setOpen(true)}>
+        <span className="nav-row-text">
+          <b>Мои приёмы пищи</b>
+          <span className="muted small">{meals.map((m) => m.title).join(', ')}</span>
+        </span>
+        <svg className="chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M5.5 3 10.5 8l-5 5" />
+        </svg>
+      </button>
+      {open && <MealsSheet onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
+function MealsSheet({ onClose }: { onClose: () => void }) {
   const { mealPlans } = useAppData().settings;
   const meals = mealsForDate(mealPlans, today());
   const save = (next: Meal[]) => store.setMeals(today(), next);
@@ -17,8 +38,15 @@ export function MealsSettings() {
   };
 
   return (
-    <section className="card">
-      <h3>Приёмы пищи</h3>
+    <Sheet
+      title="Мои приёмы пищи"
+      onClose={onClose}
+      footer={
+        <button className="btn btn-primary grow" onClick={onClose}>
+          Готово
+        </button>
+      }
+    >
       <ul className="meal-settings">
         {meals.map((m, i) => (
           <li key={m.id}>
@@ -55,8 +83,10 @@ export function MealsSettings() {
       >
         + Добавить приём пищи
       </button>
-      <p className="muted small">Изменения действуют с сегодняшнего дня. Прошлые дни и их записи остаются как были.</p>
-    </section>
+      <p className="muted small plain">
+        Изменения сохраняются сразу и действуют с сегодняшнего дня. Прошлые дни и их записи остаются как были.
+      </p>
+    </Sheet>
   );
 }
 

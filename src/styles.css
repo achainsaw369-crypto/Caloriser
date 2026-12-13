@@ -1,4 +1,7 @@
 :root {
+  /* отступы от системных панелей: на Android их передаёт Capacitor, в браузере — env() */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --bg: #f3f5f2;
   --surface: #ffffff;
   --surface-2: #f0f2ef;
@@ -12,6 +15,8 @@
   --protein: #2563eb;
   --fat: #d97706;
   --carbs: #7c3aed;
+  --thanks: #f5b82e;
+  --thanks-bg: #fff7df;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
   color-scheme: light;
@@ -32,6 +37,7 @@
     --protein: #60a5fa;
     --fat: #fbbf24;
     --carbs: #a78bfa;
+    --thanks-bg: #2b2413;
     --shadow: none;
     color-scheme: dark;
   }
@@ -116,7 +122,7 @@ h3 {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--safe-top);
 }
 
 .scroll {
@@ -161,7 +167,7 @@ h3 {
   justify-content: center;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bottom);
 }
 
 .bottom-nav button {
@@ -475,8 +481,77 @@ h3 {
 }
 
 /* Настройки */
-.card p {
+.card p,
+.plain {
   margin: 0;
+}
+.nav-card {
+  padding: 0;
+}
+.nav-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.nav-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+a.btn {
+  text-decoration: none;
+}
+.thanks {
+  background: var(--thanks-bg);
+  border: 2px solid var(--thanks);
+}
+.thanks h3 {
+  font-size: 18px;
+}
+.thanks h3 span {
+  color: var(--danger);
+}
+.btn-support {
+  background: var(--thanks);
+  color: #1b1f1c;
+}
+.btn-outline {
+  border: 1px solid var(--text);
+}
+.thanks .btn {
+  padding: 11px 8px;
+}
+.qr {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  margin: 0 auto;
+  border-radius: 10px;
+}
+.share-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.share-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+  font-size: 14px;
+}
+.share-item .qr {
+  border: 1px solid var(--border);
+}
+.link-btn {
+  min-height: 36px;
+  color: var(--accent-strong);
+  text-decoration: underline;
 }
 .meal-settings {
   list-style: none;
@@ -644,7 +719,7 @@ button:focus-visible,
 .sheet-full {
   height: 100%;
   max-height: 100%;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--safe-top);
   border-radius: 0;
 }
 .sheet-toolbar {
@@ -685,8 +760,11 @@ button:focus-visible,
 .sheet-foot {
   display: flex;
   gap: 8px;
-  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  padding: 12px 18px calc(12px + var(--safe-bottom));
   border-top: 1px solid var(--border);
+}
+.sheet-full .sheet-body {
+  padding-bottom: calc(18px + var(--safe-bottom));
 }
 @keyframes fade {
   from {

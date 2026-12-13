@@ -4,6 +4,7 @@ import { fmtKcal, kcalFromMacros, parseNum } from '../core/nutrition';
 import { exportData } from '../platform/webBackup';
 import { store, useAppData } from '../state';
 import { MealsSettings } from './MealsSettings';
+import { SupportBlock } from './SupportBlock';
 import { UpdateSettings } from './UpdateViews';
 
 export function SettingsScreen() {
@@ -44,6 +45,9 @@ export function SettingsScreen() {
   return (
     <>
       <h1 className="screen-title">Настройки</h1>
+      <SupportBlock />
+      <MealsSettings />
+
       <section className="card">
         <h3>Цели на день</h3>
         <div className="field">
@@ -70,8 +74,6 @@ export function SettingsScreen() {
         </button>
       </section>
 
-      <MealsSettings />
-
       <section className="card">
         <label className="switch-row">
           <span>
@@ -92,7 +94,7 @@ export function SettingsScreen() {
 
       <section className="card">
         <h3>Данные</h3>
-        <p className="muted small">Данные хранятся только в этом браузере. Сделайте резервную копию, чтобы не потерять их.</p>
+        <p className="muted small">Данные хранятся только на этом устройстве. Сделайте резервную копию, чтобы не потерять их.</p>
         <div className="row-gap">
           <button className="btn btn-ghost grow" onClick={() => void exportData()}>
             Экспорт

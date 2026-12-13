@@ -1,0 +1,14 @@
+{
+  "appId": "app.caloriser.diary",
+  "appName": "Счётчик калорий",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F3F5F2"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DEFAULT",
+      "insetsHandling": "css"
+    }
+  }
+}
